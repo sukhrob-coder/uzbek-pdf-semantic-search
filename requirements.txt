@@ -1,0 +1,9 @@
+# torch (CPU-only build) is installed separately in the Dockerfile
+Django==5.2.*
+gunicorn==23.*
+whitenoise==6.*
+PyMuPDF==1.25.*
+pytesseract==0.3.*
+numpy>=1.26,<3
+sentence-transformers>=3.3,<6
+transformers>=4.44,<5

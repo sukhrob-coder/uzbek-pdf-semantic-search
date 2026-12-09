@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # set to 0 to disable the reranker on low-RAM servers (saves ~2.5 GB)
+      RERANK_ENABLED: "${RERANK_ENABLED:-1}"
+      DJANGO_DEBUG: "0"
+    volumes:
+      - ./data:/data          # SQLite DB + uploaded PDFs
+      - models:/models        # HuggingFace models (downloaded on first start)
+    restart: unless-stopped
+
+volumes:
+  models:
