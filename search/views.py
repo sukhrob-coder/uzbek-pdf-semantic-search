@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import time
 
@@ -45,6 +46,15 @@ def home(request):
     })
 
 
+def _sha256(upload):
+    """Content hash so the same PDF uploaded twice (even renamed) is not indexed twice."""
+    h = hashlib.sha256()
+    for block in upload.chunks():
+        h.update(block)
+    upload.seek(0)
+    return h.hexdigest()
+
+
 @require_POST
 def upload(request):
     files = request.FILES.getlist("files")
@@ -61,7 +71,12 @@ def upload(request):
         if f.size > limit:
             messages.error(request, f"«{f.name}» juda katta (maksimal {settings.MAX_PDF_SIZE_MB} MB).")
             continue
-        doc = Document.objects.create(name=f.name[:255], file=f, size=f.size)
+        digest = _sha256(f)
+        existing = Document.objects.filter(sha256=digest).first()
+        if existing:
+            messages.error(request, f"«{f.name}» avval «{existing.name}» nomi bilan yuklangan.")
+            continue
+        doc = Document.objects.create(name=f.name[:255], file=f, size=f.size, sha256=digest)
         indexer.enqueue(doc.pk)
         messages.success(request, f"«{f.name}» yuklandi va navbatga qo'yildi.")
     return redirect("home")

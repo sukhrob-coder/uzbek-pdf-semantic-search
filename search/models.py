@@ -17,6 +17,7 @@ class Document(models.Model):
     name = models.CharField(max_length=255)
     file = models.FileField(upload_to=upload_path)
     size = models.PositiveBigIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True, db_index=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
     pages_total = models.PositiveIntegerField(default=0)
     pages_done = models.PositiveIntegerField(default=0)

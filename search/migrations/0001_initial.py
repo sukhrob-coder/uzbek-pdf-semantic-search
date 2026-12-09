@@ -36,7 +36,7 @@ class Migration(migrations.Migration):
                 ("embedding", models.BinaryField()),
                 ("document", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="chunks", to="search.document")),
             ],
-            options={"indexes": [models.Index(fields=["document", "page"], name="search_chun_documen_2a6a9c_idx")]},
+            options={"indexes": [models.Index(fields=["document", "page"], name="search_chun_documen_9ab133_idx")]},
         ),
         # FTS5 table for lexical (BM25) search; rowid = Chunk.id.
         # A trigger removes the FTS row when a chunk is deleted (Django's CASCADE issues a plain SQL DELETE, so it fires).

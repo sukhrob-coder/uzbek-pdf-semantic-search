@@ -122,3 +122,12 @@ class PipelineTests(TestCase):
         self.assertEqual(pdf["Content-Type"], "application/pdf")
         self.assertIn("inline", pdf["Content-Disposition"])
         self.assertTrue(b"".join(pdf.streaming_content).startswith(b"%PDF-"))
+
+    @mock.patch("search.views.indexer.enqueue")
+    def test_duplicate_upload_is_rejected_even_if_renamed(self, enqueue):
+        data = make_pdf([SALARY])
+        self.client.post(reverse("upload"), {"files": [ContentFile(data, name="a.pdf")]})
+        resp = self.client.post(reverse("upload"), {"files": [ContentFile(data, name="b.pdf")]}, follow=True)
+        self.assertEqual(Document.objects.count(), 1)
+        self.assertContains(resp, "avval")
+        self.assertEqual(enqueue.call_count, 1)
