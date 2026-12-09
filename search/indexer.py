@@ -14,7 +14,7 @@ from django.db import close_old_connections, connection, transaction
 from . import embeddings, engine
 from .extract import iter_pages, page_count
 from .models import Chunk, Document
-from .text import chunk_text, clean, fts_body, normalize
+from .text import chunk_page, embedding_text, fts_body
 
 log = logging.getLogger(__name__)
 
@@ -90,11 +90,12 @@ def index_document(doc_id, batch_size=embeddings.EMBED_BATCH):
             ocr_pages=0, chunks_count=0, error="")
 
     embeddings.get_embedder()  # block here (not mid-document) while the model loads
-    batch, n_chunks, n_ocr = [], 0, 0
+    batch, n_chunks, n_ocr, heading = [], 0, 0, None
     for page_no, raw, used_ocr in iter_pages(path):
         n_ocr += used_ocr
-        for piece in chunk_text(clean(raw)):
-            batch.append((page_no, piece, normalize(piece)))
+        pieces, heading = chunk_page(raw, heading)
+        for piece, head in pieces:
+            batch.append((page_no, piece, embedding_text(piece, head)))
         if len(batch) >= batch_size:
             _save_batch(doc_id, batch)
             n_chunks += len(batch)

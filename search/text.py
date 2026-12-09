@@ -53,9 +53,21 @@ def cyr_to_lat(text: str) -> str:
     return "".join(out)
 
 
+# Broken text layers seen in real PDFs: "qo4shimcha" (4 for the o'/g' apostrophe) and
+# "0'zbekiston" (zero for capital O).
+_DIGIT4_APOS_RE = re.compile(r"(?<=[oOgG])4(?=[a-zA-Z])")
+_ZERO_O_RE = re.compile(rf"(?<![\w])0(?=[{re.escape(APOSTROPHES)}][a-zA-Z])")
+
+
+def fix_glyph_errors(text: str) -> str:
+    text = _DIGIT4_APOS_RE.sub("\u2018", text)
+    return _ZERO_O_RE.sub("O", text)
+
+
 def clean(text: str) -> str:
     """Clean PDF-extracted text for display (the original script is kept)."""
-    text = unicodedata.normalize("NFC", text).replace("­", "").replace("\x00", "")
+    text = unicodedata.normalize("NFC", text).replace("\u00ad", "").replace("\x00", "")
+    text = fix_glyph_errors(text)
     # Join words hyphenated across line breaks: "hisob-\nlanadi" -> "hisoblanadi"
     text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
     # Keep paragraph breaks, turn hard line wraps into spaces
@@ -172,3 +184,77 @@ def chunk_text(text: str, size: int = 700, overlap: int = 150, min_len: int = 40
         if len(c) >= min_len and (not result or not result[-1].endswith(c)):
             result.append(c)
     return result
+
+
+# ---------------- Section headings ----------------
+
+_NUMBERED_HEADING_RE = re.compile(
+    r"^(\d+[-–]\s?(modda|bob|bo'lim|mavzu|ma'ruza|dars|paragraf|amaliy mashg'ulot|seminar|laboratoriya)"
+    r"|[ivx]+[-.\s]+(bob|bo'lim|modul|qism)"
+    r"|§\s*\d+)\b"
+)
+
+
+def is_heading(line: str) -> bool:
+    """Heuristic: numbered section titles ("257-modda.", "1-MAVZU:") or short ALL-CAPS lines."""
+    line = line.strip()
+    if not 5 <= len(line) <= 160:
+        return False
+    if _NUMBERED_HEADING_RE.match(normalize(line)):
+        return True
+    # Modifier letters such as U+02BB (the oʻ/gʻ apostrophe) are alphabetic but never uppercase.
+    letters = [c for c in line if c.isalpha() and c not in APOSTROPHES]
+    return len(letters) >= 8 and len(line.split()) >= 2 and all(c.isupper() for c in letters)
+
+
+def headings_in(raw_page: str, max_len: int = 200) -> list[str]:
+    """Heading lines of a page; consecutive heading lines (a wrapped title) are merged into one."""
+    heads, prev_was_heading = [], False
+    for ln in raw_page.splitlines():
+        if not ln.strip():
+            continue
+        if is_heading(ln):
+            line = re.sub(r"\s+", " ", clean(ln)).strip()
+            if prev_was_heading and len(heads[-1]) + len(line) < max_len:
+                heads[-1] = f"{heads[-1]} {line}"
+            else:
+                heads.append(line)
+            prev_was_heading = True
+        else:
+            prev_was_heading = False
+    return heads
+
+
+def chunk_page(raw_page: str, carried_heading: str | None = None):
+    """Chunk one page and attach the section heading in effect at each chunk's start.
+
+    Returns ([(chunk_text, heading_or_None), ...], heading_in_effect_at_page_end).
+    The heading is prepended to the text that gets embedded, so a passage deep inside
+    "257-modda. O'rtacha ish haqi..." still carries that topic even if it never repeats it.
+    """
+    text = clean(raw_page)
+    flat = re.sub(r"\s+", " ", text)
+    heads, cursor = [], 0
+    for h in headings_in(raw_page):
+        pos = flat.find(h, cursor)
+        if pos >= 0:
+            heads.append((pos, h))
+            cursor = pos + len(h)
+
+    out, cursor = [], 0
+    for piece in chunk_text(text):
+        start = flat.find(re.sub(r"\s+", " ", piece)[:60], cursor)
+        start = cursor if start < 0 else start
+        cursor = start
+        current = carried_heading
+        for pos, h in heads:
+            if pos <= start:
+                current = h
+        out.append((piece, None if current and current in piece else current))
+    last = heads[-1][1] if heads else carried_heading
+    return out, last
+
+
+def embedding_text(piece: str, heading: str | None) -> str:
+    """Normalized text used for embedding, BM25 and reranking (the display text stays as is)."""
+    return normalize(f"{heading} — {piece}" if heading else piece)
