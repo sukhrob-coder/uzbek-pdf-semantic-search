@@ -34,16 +34,18 @@
 
     const banner = document.getElementById("model-banner");
     const m = data.models;
-    if (m.embedder === "loading" || m.reranker === "loading") {
-      banner.hidden = false;
-      banner.textContent =
-        "Til modellari yuklanmoqda (birinchi ishga tushishda bir necha daqiqa olishi mumkin)…";
-    } else if (m.embedder === "error") {
-      banner.hidden = false;
-      banner.textContent = "Modelni yuklashda xatolik. Server loglarini tekshiring.";
-    } else {
-      banner.hidden = true;
-    }
+    const messages = {
+      embedder: "Qidiruv modeli yuklanmoqda (faqat birinchi ishga tushishda). Hujjatlar model tayyor bo'lgach indekslanadi.",
+      reranker: "Aniqlashtiruvchi model yuklanmoqda (faqat birinchi ishga tushishda). Hozircha natijalar faqat vektor o'xshashligi bo'yicha saralanadi.",
+      error: "Modelni yuklashda xatolik. Server loglarini tekshiring.",
+    };
+    const text =
+      m.embedder === "error" ? messages.error
+      : m.embedder === "loading" ? messages.embedder
+      : m.reranker === "loading" ? messages.reranker
+      : "";
+    banner.hidden = !text;
+    banner.textContent = text;
     return !data.all_ready || m.embedder === "loading" || m.reranker === "loading";
   }
 

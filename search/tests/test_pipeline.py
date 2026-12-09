@@ -146,3 +146,10 @@ class PipelineTests(TestCase):
         out = StringIO()
         call_command("evaluate", qfile, stdout=out)
         self.assertIn("| dense only (bge-m3 cosine) | 100% | 100% | 100% | 1.00 |", out.getvalue())
+
+    @override_settings(EMBEDDER_BACKEND="model", RERANK_ENABLED=True)
+    def test_search_path_never_waits_for_a_loading_reranker(self):
+        embeddings._reranker = None
+        with mock.patch("search.embeddings.Reranker") as reranker_cls:
+            self.assertIsNone(embeddings.get_reranker(wait=False))
+            reranker_cls.assert_not_called()

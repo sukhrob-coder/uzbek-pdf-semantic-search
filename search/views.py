@@ -44,7 +44,7 @@ def home(request):
             "elapsed": elapsed,
             "documents": docs,
             "has_ready": any(d.status == Document.Status.READY for d in docs),
-        "ready_count": sum(d.status == Document.Status.READY for d in docs),
+            "ready_count": sum(d.status == Document.Status.READY for d in docs),
             "status": _status_payload(),
             "max_size_mb": settings.MAX_PDF_SIZE_MB,
         },

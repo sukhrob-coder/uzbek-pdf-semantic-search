@@ -149,7 +149,7 @@ def search(query: str, top_k: int = TOP_K, lexical: bool = True, rerank: bool = 
     cand = [c for c in cand if c in chunks]  # a document may have been deleted meanwhile
     cosines = np.array([cos_all[_index.pos[c]] for c in cand], dtype=np.float32)
 
-    reranker = embeddings.get_reranker() if rerank else None
+    reranker = embeddings.get_reranker(wait=False) if rerank else None
     reranks = reranker.score(norm_q, [chunks[c].norm_text for c in cand]) if reranker else None
 
     results = []

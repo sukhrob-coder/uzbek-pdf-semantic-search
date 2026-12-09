@@ -14,7 +14,8 @@ log = logging.getLogger(__name__)
 EMBED_BATCH = 16
 MAX_SEQ_LEN = 512  # chunks are ~700 chars (~200-250 tokens), so 512 is plenty
 
-_lock = threading.Lock()
+_embed_lock = threading.Lock()
+_rerank_lock = threading.Lock()
 _embedder = None
 _reranker = None
 state = {"embedder": "not_loaded", "reranker": "not_loaded"}
@@ -39,7 +40,9 @@ class ModelEmbedder:
     def __init__(self, name):
         from sentence_transformers import SentenceTransformer
 
-        self.model = SentenceTransformer(name, device="cpu")
+        # bge-m3 ships only pytorch_model.bin; without use_safetensors=False, transformers also
+        # downloads a ~2.2 GB safetensors conversion in the background on first start.
+        self.model = SentenceTransformer(name, device="cpu", model_kwargs={"use_safetensors": False})
         self.model.max_seq_length = MAX_SEQ_LEN
 
     def encode(self, texts):
@@ -79,7 +82,7 @@ class Reranker:
 def get_embedder():
     global _embedder
     if _embedder is None:
-        with _lock:
+        with _embed_lock:
             if _embedder is None:
                 if settings.EMBEDDER_BACKEND == "fake":
                     _embedder = FakeEmbedder()
@@ -91,14 +94,18 @@ def get_embedder():
     return _embedder
 
 
-def get_reranker():
-    """Return the reranker, or None when disabled (or when using the fake backend)."""
+def get_reranker(wait: bool = True):
+    """Return the reranker, or None when disabled (or when using the fake backend).
+
+    With wait=False (the search path) it never blocks: while the model is still being
+    downloaded/loaded it returns None and search falls back to cosine ranking.
+    """
     global _reranker
     if not settings.RERANK_ENABLED or settings.EMBEDDER_BACKEND == "fake":
         state["reranker"] = "disabled"
         return None
-    if _reranker is None:
-        with _lock:
+    if _reranker is None and wait:
+        with _rerank_lock:
             if _reranker is None:
                 state["reranker"] = "loading"
                 log.info("Loading reranker model %s", settings.RERANK_MODEL)
@@ -107,15 +114,16 @@ def get_reranker():
     return _reranker
 
 
-def models_ready() -> bool:
-    return state["embedder"] == "ready" and state["reranker"] in ("ready", "disabled")
-
-
 def warm_up():
     """Load both models in the background at startup so the first search isn't slow."""
     try:
         get_embedder()
+    except Exception:
+        log.exception("Embedding model failed to load")
+        state["embedder"] = "error"
+        return
+    try:
         get_reranker()
     except Exception:
-        log.exception("Model warm-up failed")
-        state["embedder"] = state["embedder"] if state["embedder"] == "ready" else "error"
+        log.exception("Reranker failed to load; search continues with cosine ranking")
+        state["reranker"] = "error"
