@@ -35,7 +35,9 @@ def start():
         _executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="indexer")
     threading.Thread(target=embeddings.warm_up, name="warm-up", daemon=True).start()
     unfinished = Document.objects.exclude(status__in=[Document.Status.READY, Document.Status.ERROR])
-    for doc_id in unfinished.values_list("id", flat=True):
+    # A restart interrupted these; show them as queued again (not "processing") until their turn.
+    unfinished.update(status=Document.Status.PENDING, pages_done=0, chunks_count=0)
+    for doc_id in unfinished.order_by("created").values_list("id", flat=True):
         enqueue(doc_id)
 
 

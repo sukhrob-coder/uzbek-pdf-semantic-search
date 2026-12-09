@@ -153,3 +153,20 @@ class PipelineTests(TestCase):
         with mock.patch("search.embeddings.Reranker") as reranker_cls:
             self.assertIsNone(embeddings.get_reranker(wait=False))
             reranker_cls.assert_not_called()
+
+    def test_restart_requeues_interrupted_documents_as_pending_in_upload_order(self):
+        from search import indexer
+
+        first = Document.objects.create(name="a.pdf", file=ContentFile(make_pdf([SALARY]), name="a.pdf"))
+        second = Document.objects.create(name="b.pdf", file=ContentFile(make_pdf([LEAVE]), name="b.pdf"))
+        Document.objects.filter(pk=first.pk).update(status=Document.Status.PROCESSING, pages_done=3)
+        with (
+            mock.patch.object(indexer, "_executor", None),
+            mock.patch.object(indexer, "ThreadPoolExecutor") as pool,
+            mock.patch.object(indexer.threading, "Thread"),
+        ):
+            indexer.start()
+        submitted = [c.args[1] for c in pool.return_value.submit.call_args_list]
+        self.assertEqual(submitted, [first.pk, second.pk])
+        first.refresh_from_db()
+        self.assertEqual((first.status, first.pages_done), (Document.Status.PENDING, 0))
