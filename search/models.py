@@ -58,3 +58,6 @@ class Chunk(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["document", "page"])]
+
+    def __str__(self):
+        return f"{self.document_id}:p{self.page}"

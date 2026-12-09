@@ -71,7 +71,7 @@ def _save_batch(doc_id, batch):
             raise Cancelled()
         objs = Chunk.objects.bulk_create(
             Chunk(document_id=doc_id, page=p, text=t, norm_text=n, embedding=v.astype(np.float32).tobytes())
-            for (p, t, n), v in zip(batch, vecs)
+            for (p, t, n), v in zip(batch, vecs, strict=True)
         )
         with connection.cursor() as cur:
             cur.executemany(

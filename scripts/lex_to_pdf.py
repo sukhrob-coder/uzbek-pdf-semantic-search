@@ -17,9 +17,8 @@ import fitz
 
 KEEP_CLASSES = ("ACT_TITLE", "TEXT_HEADER_DEFAULT", "CLAUSE_DEFAULT", "ACT_TEXT")
 # Each element is <div class="CLASS ..."> + a toolbar of action links + <div name=".." id="..">TEXT</div>.
-PARA_RE = re.compile(
-    r'<div class="(%s)[^"]*"[^>]*>.*?<div name="[^"]*" id="[^"]*">(.*?)</div>' % "|".join(KEEP_CLASSES), re.S
-)
+_CLASSES = "|".join(KEEP_CLASSES)
+PARA_RE = re.compile(rf'<div class="({_CLASSES})[^"]*"[^>]*>.*?<div name="[^"]*" id="[^"]*">(.*?)</div>', re.S)
 ARTICLE_RE = re.compile(r"^(\d+)-modda\.")
 
 
