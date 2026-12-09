@@ -25,7 +25,8 @@ button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; backgro
 .result-head { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .rank { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 12px; flex: none; }
 .doc { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.page { color: var(--muted); white-space: nowrap; }
+.page { color: var(--accent); white-space: nowrap; text-decoration: none; }
+.page:hover { text-decoration: underline; }
 .score { margin-left: auto; white-space: nowrap; }
 .score b { color: var(--accent); font-size: 16px; }
 .bar { height: 4px; background: var(--line); border-radius: 2px; margin: 8px 0; overflow: hidden; }

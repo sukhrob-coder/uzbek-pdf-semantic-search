@@ -32,7 +32,7 @@
             <div class="result-head">
               <span class="rank">{{ forloop.counter }}</span>
               <span class="doc" title="{{ r.document }}">{{ r.document }}</span>
-              <span class="page">Sahifa {{ r.page }}</span>
+              <a class="page" href="{% url 'document_file' r.document_id %}#page={{ r.page }}" target="_blank" rel="noopener" title="PDF'ni shu sahifada ochish">Sahifa {{ r.page }} ↗</a>
               <span class="score" title="Kosinus: {{ r.cosine|floatformat:3 }}{% if r.rerank is not None %} · Reranker: {{ r.rerank|floatformat:3 }}{% endif %}">
                 Moslik: <b>{% widthratio r.score 1 100 %}%</b>
               </span>

@@ -3,7 +3,7 @@ import time
 
 from django.conf import settings
 from django.contrib import messages
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -76,6 +76,13 @@ def delete(request, pk):
     engine.invalidate()
     messages.success(request, f"«{name}» o'chirildi.")
     return redirect("home")
+
+
+@require_GET
+def document_file(request, pk):
+    """Serve the original PDF inline; the browser's viewer honours the #page=N fragment."""
+    doc = get_object_or_404(Document, pk=pk)
+    return FileResponse(doc.file.open("rb"), content_type="application/pdf", filename=doc.name, as_attachment=False)
 
 
 @require_GET
