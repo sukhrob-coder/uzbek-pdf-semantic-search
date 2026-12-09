@@ -17,7 +17,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); }
 .search input:focus { outline: 2px solid var(--accent); border-color: transparent; }
 button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 0 20px; }
 .search button { font-size: 16px; }
-.hint, .meta, .empty { color: var(--muted); }
+.meta, .empty { color: var(--muted); }
 .banner { background: #fffaeb; color: var(--warn); padding: 10px 14px; border-radius: 8px; }
 
 .results { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
@@ -34,11 +34,17 @@ button { font: inherit; cursor: pointer; border: 0; border-radius: 10px; backgro
 .snippet { margin: 0; line-height: 1.55; font-size: 15px; }
 mark { background: #fef0c7; padding: 0 1px; border-radius: 2px; }
 
-.docs-col h2 { font-size: 16px; margin: 24px 0 12px; }
-.upload { display: grid; gap: 8px; background: var(--card); border: 1px dashed #b9c3d6; border-radius: 12px; padding: 12px; }
-.upload .file span { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
-.upload input[type=file] { width: 100%; font-size: 13px; }
-.upload button { padding: 8px; }
+.docs-col h2 { font-size: 16px; margin: 24px 0 12px; display: flex; align-items: center; gap: 8px; }
+.count { font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 10px; padding: 1px 8px; }
+.upload { display: grid; gap: 8px; }
+.dropzone { position: relative; display: grid; gap: 4px; text-align: center; background: var(--card); border: 1.5px dashed #b9c3d6; border-radius: 12px; padding: 18px 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+.dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dz-main { font-size: 14px; }
+.dz-main u { color: var(--accent); text-decoration: none; font-weight: 600; }
+.dz-sub { color: var(--muted); font-size: 12px; }
+.upload button { padding: 9px; }
+button:disabled { background: #c3cbdb; cursor: not-allowed; }
 .flash { font-size: 13px; padding: 8px 10px; border-radius: 8px; margin: 0 0 8px; }
 .flash.success { background: #ecfdf3; color: var(--ok); }
 .flash.error { background: #fff1f3; color: var(--err); }
@@ -52,3 +58,10 @@ mark { background: #fef0c7; padding: 0 1px; border-radius: 2px; }
 .st-error { color: var(--err); }
 .del { background: transparent; color: var(--err); border: 1px solid #fecdd6; padding: 6px 10px; font-size: 12px; }
 .doc-empty { color: var(--muted); font-size: 14px; }
+
+/* Empty state: the search box sits in the middle of the page */
+.search-col.is-home { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 160px); padding-bottom: 8vh; }
+.home-title { text-align: center; font-size: 30px; margin: 0 0 6px; letter-spacing: -0.01em; }
+.home-sub { text-align: center; color: var(--muted); margin: 0 0 18px; }
+.is-home .search { margin: 0 0 12px; }
+.is-home .search input { font-size: 19px; padding: 16px 18px; box-shadow: 0 2px 10px rgba(16, 24, 40, .06); }

@@ -64,4 +64,26 @@
   const initial = JSON.parse(document.getElementById("initial-status").textContent);
   wasBusy = render(initial);
   if (wasBusy) setTimeout(poll, POLL_MS);
+
+  // Upload drop zone: show chosen file names and enable the button only when files are picked.
+  const input = document.getElementById("file-input");
+  const zone = document.getElementById("dropzone");
+  const zoneText = document.getElementById("dz-text");
+  const uploadBtn = document.getElementById("upload-btn");
+  const defaultText = zoneText.innerHTML;
+  input.addEventListener("change", () => {
+    const names = Array.from(input.files).map((f) => f.name);
+    uploadBtn.disabled = names.length === 0;
+    zoneText.textContent = names.length
+      ? names.length === 1 ? names[0] : `${names.length} ta fayl tanlandi`
+      : "";
+    if (!names.length) zoneText.innerHTML = defaultText;
+    zone.title = names.join("\n");
+  });
+  ["dragenter", "dragover"].forEach((e) => zone.addEventListener(e, () => zone.classList.add("drag")));
+  ["dragleave", "drop"].forEach((e) => zone.addEventListener(e, () => zone.classList.remove("drag")));
+  uploadBtn.form.addEventListener("submit", () => {
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = "Yuklanmoqda…";
+  });
 })();

@@ -13,11 +13,17 @@
 </header>
 
 <main class="layout">
-  <section class="search-col">
+  <section class="search-col{% if results is None %} is-home{% endif %}">
+    {% if results is None %}
+      <h1 class="home-title">Hujjatlardan qidirish</h1>
+      <p class="home-sub">
+        {% if ready_count %}{{ ready_count }} ta hujjat qidiruvga tayyor
+        {% else %}Qidirishni boshlash uchun PDF hujjat yuklang{% endif %}
+      </p>
+    {% endif %}
     <form class="search" method="get" action="{% url 'home' %}" role="search">
-      <input type="search" name="q" value="{{ query }}" maxlength="500" autofocus
-             placeholder="So'z, ibora yoki gap yozing — masalan: ish haqi qanday hisoblanadi"
-             aria-label="Qidiruv so'rovi">
+      <input type="search" name="q" value="{{ query }}" maxlength="500" {% if results is None %}autofocus{% endif %}
+             placeholder="So'z, ibora yoki gap yozing" aria-label="Qidiruv so'rovi" required>
       <button type="submit">Qidirish</button>
     </form>
 
@@ -47,21 +53,20 @@
       {% else %}
         <p class="empty">Qidirish uchun avval PDF hujjat yuklang va u «Qidiruvga tayyor» bo'lishini kuting.</p>
       {% endif %}
-    {% else %}
-      <p class="hint">Qidiruv aynan so'zlarni emas, ma'noni hisobga oladi: «maosh», «ish haqi» va «oylik» kabi turli ifodalar bir-biriga yaqin deb topiladi.</p>
     {% endif %}
   </section>
 
   <aside class="docs-col">
-    <h2>Hujjatlar</h2>
+    <h2>Hujjatlar{% if documents %} <span class="count">{{ documents|length }}</span>{% endif %}</h2>
     {% for m in messages %}<p class="flash {{ m.tags }}">{{ m }}</p>{% endfor %}
     <form class="upload" method="post" action="{% url 'upload' %}" enctype="multipart/form-data">
       {% csrf_token %}
-      <label class="file">
-        <input type="file" name="files" accept="application/pdf,.pdf" multiple required>
-        <span>PDF tanlang (bir nechta bo'lishi mumkin, har biri ≤ {{ max_size_mb }} MB)</span>
+      <label class="dropzone" id="dropzone">
+        <input type="file" name="files" id="file-input" accept="application/pdf,.pdf" multiple required>
+        <span class="dz-main" id="dz-text">PDF fayllarni shu yerga tashlang yoki <u>tanlang</u></span>
+        <span class="dz-sub">Bir nechta fayl mumkin · har biri {{ max_size_mb }} MB gacha</span>
       </label>
-      <button type="submit">PDF yuklash</button>
+      <button type="submit" id="upload-btn" disabled>Yuklash</button>
     </form>
 
     <ul id="doc-list" class="doc-list">
