@@ -126,7 +126,8 @@ def highlight(text: str, norm_query: str) -> str:
     return "".join(out)
 
 
-def search(query: str, top_k: int = TOP_K) -> list[Result]:
+def search(query: str, top_k: int = TOP_K, lexical: bool = True, rerank: bool = True) -> list[Result]:
+    """Top-k passages for a query. `lexical`/`rerank` switch stages off for the evaluation ablation."""
     norm_q = normalize(query)
     if not norm_q:
         return []
@@ -140,7 +141,7 @@ def search(query: str, top_k: int = TOP_K) -> list[Result]:
     n_dense = min(DENSE_CANDIDATES, len(cos_all))
     dense_idx = np.argpartition(-cos_all, n_dense - 1)[:n_dense]
     cand = [int(_index.ids[i]) for i in dense_idx]
-    for cid in _lexical_candidates(norm_q, LEXICAL_CANDIDATES):
+    for cid in _lexical_candidates(norm_q, LEXICAL_CANDIDATES) if lexical else []:
         if cid in _index.pos and cid not in cand:
             cand.append(cid)
 
@@ -148,7 +149,7 @@ def search(query: str, top_k: int = TOP_K) -> list[Result]:
     cand = [c for c in cand if c in chunks]  # a document may have been deleted meanwhile
     cosines = np.array([cos_all[_index.pos[c]] for c in cand], dtype=np.float32)
 
-    reranker = embeddings.get_reranker()
+    reranker = embeddings.get_reranker() if rerank else None
     reranks = reranker.score(norm_q, [chunks[c].norm_text for c in cand]) if reranker else None
 
     results = []

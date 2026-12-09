@@ -132,3 +132,17 @@ class PipelineTests(TestCase):
         self.assertEqual(Document.objects.count(), 1)
         self.assertContains(resp, "avval")
         self.assertEqual(enqueue.call_count, 1)
+
+    def test_evaluate_command_reports_metrics(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        self._doc("mehnat.pdf", [WEATHER, SALARY, LEAVE])
+        qfile = f"{TMP_MEDIA}/q.json"
+        with open(qfile, "w", encoding="utf-8") as f:
+            json.dump([{"query": "ish haqi hisoblash", "file": "mehnat", "pages": [2]}], f)
+        out = StringIO()
+        call_command("evaluate", qfile, stdout=out)
+        self.assertIn("| dense only (bge-m3 cosine) | 100% | 100% | 100% | 1.00 |", out.getvalue())
