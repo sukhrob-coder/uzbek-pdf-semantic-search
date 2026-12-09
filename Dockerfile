@@ -17,6 +17,10 @@ RUN pip install torch --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# Plain HTTPS model downloads: the Xet CDN transfer proved flaky on some networks.
+ENV HF_HUB_DISABLE_XET=1 \
+    HF_HUB_DOWNLOAD_TIMEOUT=60
+
 COPY . .
 RUN python manage.py collectstatic --noinput
 
