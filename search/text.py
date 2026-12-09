@@ -1,0 +1,174 @@
+"""Text cleanup, normalization, Cyrillic->Latin transliteration and chunking for Uzbek."""
+
+import re
+import unicodedata
+
+# The many apostrophe-like characters used for oʻ, gʻ and the glottal stop (tutuq belgisi).
+APOSTROPHES = "ʻʼ'’‘`´ʹʽ′"
+_APOS_RE = re.compile(f"[{re.escape(APOSTROPHES)}]")
+
+_CYR = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ж": "j", "з": "z", "и": "i",
+    "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
+    "с": "s", "т": "t", "у": "u", "ф": "f", "х": "x", "ц": "ts", "ч": "ch", "ш": "sh",
+    "щ": "sh", "ъ": "'", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya", "ё": "yo",
+    "ў": "o'", "қ": "q", "ғ": "g'", "ҳ": "h", "е": "e",
+}
+_CYR_VOWELS = set("аеёиоуўэюяъь")
+_CYR_RE = re.compile("[а-яёўқғҳ]", re.IGNORECASE)
+
+STOPWORDS = {
+    "va", "bilan", "uchun", "ham", "esa", "bu", "shu", "u", "ular", "biz", "men", "sen",
+    "qanday", "qanaqa", "nima", "nimalar", "qaysi", "qachon", "qayerda", "qancha", "nega",
+    "kim", "kimlar", "bo'yicha", "haqida", "orqali", "yoki", "lekin", "ammo", "agar",
+    "bo'ladi", "bo'lgan", "bo'lishi", "mumkin", "kerak", "etib", "deb", "da", "dan",
+    "ga", "ni", "ning", "mi", "emas", "har", "bir", "o'z", "uning", "ularning",
+}
+
+
+def has_cyrillic(text: str) -> bool:
+    return bool(_CYR_RE.search(text))
+
+
+def cyr_to_lat(text: str) -> str:
+    """Transliterate Uzbek Cyrillic to Latin (е -> ye at word start and after a vowel)."""
+    if not has_cyrillic(text):
+        return text
+    out = []
+    prev = ""
+    for ch in text:
+        low = ch.lower()
+        if low == "е" and (not prev.isalpha() or prev.lower() in _CYR_VOWELS):
+            lat = "ye"
+        elif low in _CYR:
+            lat = _CYR[low]
+        else:
+            out.append(ch)
+            prev = ch
+            continue
+        if ch != low and lat:
+            lat = lat[0].upper() + lat[1:]
+        out.append(lat)
+        prev = ch
+    return "".join(out)
+
+
+def clean(text: str) -> str:
+    """Clean PDF-extracted text for display (the original script is kept)."""
+    text = unicodedata.normalize("NFC", text).replace("­", "").replace("\x00", "")
+    # Join words hyphenated across line breaks: "hisob-\nlanadi" -> "hisoblanadi"
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
+    # Keep paragraph breaks, turn hard line wraps into spaces
+    text = re.sub(r"[ \t\r\f\v]+", " ", text)
+    text = re.sub(r"\n\s*\n+", " ", text)
+    text = re.sub(r"\s*\n\s*", " ", text)
+    text = text.replace(" ", "\n\n")
+    return text.strip()
+
+
+def normalize(text: str) -> str:
+    """Canonical form for search: Latin script, lowercase, a single apostrophe character."""
+    text = cyr_to_lat(unicodedata.normalize("NFC", text))
+    text = _APOS_RE.sub("'", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip().lower()
+
+
+_WORD_RE = re.compile(r"[\w']+", re.UNICODE)
+
+
+def words(norm_text: str) -> list[str]:
+    return [w.strip("'") for w in _WORD_RE.findall(norm_text) if w.strip("'")]
+
+
+def fts_body(norm_text: str) -> str:
+    """FTS5 input: drop apostrophes so o'quvchi -> oquvchi stays a single token."""
+    return norm_text.replace("'", "")
+
+
+def stem(word: str, n: int = 5) -> str:
+    """Uzbek is agglutinative: the first n letters approximate the stem without suffixes."""
+    return word[:n]
+
+
+def query_terms(norm_query: str) -> list[str]:
+    """Content words of the query (no stopwords, no duplicates)."""
+    seen, terms = set(), []
+    for w in words(norm_query):
+        if w in STOPWORDS or (len(w) < 3 and not w.isdigit()):
+            continue
+        if w not in seen:
+            seen.add(w)
+            terms.append(w)
+    return terms
+
+
+def fts_query(norm_query: str) -> str:
+    """FTS5 query: prefix match on each term's stem, OR-ed together."""
+    parts = []
+    for t in query_terms(norm_query):
+        t = fts_body(t)
+        if t.isdigit():
+            parts.append(f'"{t}"')
+        elif len(t) >= 3:
+            parts.append(f'"{stem(t)}"*')
+    return " OR ".join(dict.fromkeys(parts))
+
+
+# ---------------- Chunking ----------------
+
+_SENT_RE = re.compile(r"(?<=[.!?;:…])\s+(?=[\"«(\[]?[A-ZА-ЯЁЎҚҒҲ0-9])|\n\n")
+
+
+def split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in _SENT_RE.split(text) if s and s.strip()]
+
+
+def _split_long(sentence: str, size: int) -> list[str]:
+    parts, cur = [], ""
+    for w in sentence.split():
+        if cur and len(cur) + len(w) + 1 > size:
+            parts.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}" if cur else w
+    if cur:
+        parts.append(cur)
+    return parts
+
+
+def chunk_text(text: str, size: int = 700, overlap: int = 150, min_len: int = 40) -> list[str]:
+    """Split one page into ~size-char chunks on sentence boundaries, with ~overlap chars carried over."""
+    sents = []
+    for s in split_sentences(text):
+        sents.extend(_split_long(s, size) if len(s) > size else [s])
+
+    chunks: list[str] = []
+    cur: list[str] = []
+    cur_len = 0
+    for s in sents:
+        if cur and cur_len + len(s) + 1 > size:
+            chunks.append(" ".join(cur))
+            # Overlap: carry the trailing sentences (up to `overlap` chars) into the next chunk
+            tail, tail_len = [], 0
+            for prev in reversed(cur):
+                if tail_len + len(prev) > overlap:
+                    break
+                tail.insert(0, prev)
+                tail_len += len(prev) + 1
+            cur, cur_len = tail, tail_len
+        cur.append(s)
+        cur_len += len(s) + 1
+    if cur:
+        last = " ".join(cur)
+        # Don't leave a tiny trailing chunk on its own
+        if chunks and len(last) < min_len * 3 and len(chunks[-1]) + len(last) < size * 1.3:
+            chunks[-1] = chunks[-1] + " " + last
+        else:
+            chunks.append(last)
+    # Drop chunks that only repeat the previous chunk's overlap
+    result = []
+    for c in chunks:
+        if len(c) >= min_len and (not result or not result[-1].endswith(c)):
+            result.append(c)
+    return result
