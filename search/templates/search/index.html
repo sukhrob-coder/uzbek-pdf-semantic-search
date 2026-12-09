@@ -1,0 +1,87 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if query %}{{ query }} — {% endif %}Hujjatlardan ma'no bo'yicha qidiruv</title>
+  <link rel="stylesheet" href="{% static 'search/app.css' %}">
+</head>
+<body>
+<header class="top">
+  <a href="{% url 'home' %}" class="brand">Hujjat<span>Qidiruv</span></a>
+  <span class="sub">O'zbek tilidagi PDF hujjatlardan ma'no bo'yicha qidiruv</span>
+</header>
+
+<main class="layout">
+  <section class="search-col">
+    <form class="search" method="get" action="{% url 'home' %}" role="search">
+      <input type="search" name="q" value="{{ query }}" maxlength="500" autofocus
+             placeholder="So'z, ibora yoki gap yozing — masalan: ish haqi qanday hisoblanadi"
+             aria-label="Qidiruv so'rovi">
+      <button type="submit">Qidirish</button>
+    </form>
+
+    <div id="model-banner" class="banner" hidden></div>
+
+    {% if results is not None %}
+      {% if results %}
+        <p class="meta">«{{ query }}» bo'yicha eng yaqin {{ results|length }} ta natija · {{ elapsed|floatformat:2 }} s</p>
+        <ol class="results">
+          {% for r in results %}
+          <li class="result">
+            <div class="result-head">
+              <span class="rank">{{ forloop.counter }}</span>
+              <span class="doc" title="{{ r.document }}">{{ r.document }}</span>
+              <span class="page">Sahifa {{ r.page }}</span>
+              <span class="score" title="Kosinus: {{ r.cosine|floatformat:3 }}{% if r.rerank is not None %} · Reranker: {{ r.rerank|floatformat:3 }}{% endif %}">
+                Moslik: <b>{% widthratio r.score 1 100 %}%</b>
+              </span>
+            </div>
+            <div class="bar"><i style="width: {% widthratio r.score 1 100 %}%"></i></div>
+            <p class="snippet">{{ r.snippet_html|safe }}</p>
+          </li>
+          {% endfor %}
+        </ol>
+      {% elif has_ready %}
+        <p class="empty">Hech narsa topilmadi. So'rovni boshqacha yozib ko'ring.</p>
+      {% else %}
+        <p class="empty">Qidirish uchun avval PDF hujjat yuklang va u «Qidiruvga tayyor» bo'lishini kuting.</p>
+      {% endif %}
+    {% else %}
+      <p class="hint">Qidiruv aynan so'zlarni emas, ma'noni hisobga oladi: «maosh», «ish haqi» va «oylik» kabi turli ifodalar bir-biriga yaqin deb topiladi.</p>
+    {% endif %}
+  </section>
+
+  <aside class="docs-col">
+    <h2>Hujjatlar</h2>
+    {% for m in messages %}<p class="flash {{ m.tags }}">{{ m }}</p>{% endfor %}
+    <form class="upload" method="post" action="{% url 'upload' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label class="file">
+        <input type="file" name="files" accept="application/pdf,.pdf" multiple required>
+        <span>PDF tanlang (bir nechta bo'lishi mumkin, har biri ≤ {{ max_size_mb }} MB)</span>
+      </label>
+      <button type="submit">PDF yuklash</button>
+    </form>
+
+    <ul id="doc-list" class="doc-list">
+      {% for d in documents %}
+      <li class="doc-item" data-id="{{ d.pk }}">
+        <div class="doc-name" title="{{ d.name }}">{{ d.name }}</div>
+        <div class="doc-status st-{{ d.status }}" data-status></div>
+        <form method="post" action="{% url 'delete' d.pk %}" onsubmit="return confirm('«{{ d.name|escapejs }}» o\'chirilsinmi?')">
+          {% csrf_token %}<button class="del" type="submit" title="O'chirish">O'chirish</button>
+        </form>
+      </li>
+      {% empty %}
+      <li class="doc-empty">Hali hujjat yuklanmagan.</li>
+      {% endfor %}
+    </ul>
+  </aside>
+</main>
+
+{{ status|json_script:"initial-status" }}
+<script>window.STATUS_URL = "{% url 'documents_status' %}";</script>
+<script src="{% static 'search/app.js' %}"></script>
+</body>
+</html>
