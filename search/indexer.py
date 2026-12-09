@@ -86,8 +86,15 @@ def index_document(doc_id, batch_size=embeddings.EMBED_BATCH):
     # Start from scratch (e.g. if a previous run was interrupted halfway).
     Chunk.objects.filter(document_id=doc_id).delete()
     total = page_count(path)
-    _update(doc_id, status=Document.Status.PROCESSING, pages_total=total, pages_done=0,
-            ocr_pages=0, chunks_count=0, error="")
+    _update(
+        doc_id,
+        status=Document.Status.PROCESSING,
+        pages_total=total,
+        pages_done=0,
+        ocr_pages=0,
+        chunks_count=0,
+        error="",
+    )
 
     embeddings.get_embedder()  # block here (not mid-document) while the model loads
     batch, n_chunks, n_ocr, heading = [], 0, 0, None
@@ -107,8 +114,12 @@ def index_document(doc_id, batch_size=embeddings.EMBED_BATCH):
         n_chunks += len(batch)
 
     if n_chunks == 0:
-        _update(doc_id, status=Document.Status.ERROR, chunks_count=0,
-                error="Hujjatdan matn ajratib bo'lmadi (bo'sh yoki o'qib bo'lmaydigan PDF).")
+        _update(
+            doc_id,
+            status=Document.Status.ERROR,
+            chunks_count=0,
+            error="Hujjatdan matn ajratib bo'lmadi (bo'sh yoki o'qib bo'lmaydigan PDF).",
+        )
         return
     _update(doc_id, status=Document.Status.READY, pages_done=total, chunks_count=n_chunks)
     engine.invalidate()

@@ -43,9 +43,7 @@ class ModelEmbedder:
         self.model.max_seq_length = MAX_SEQ_LEN
 
     def encode(self, texts):
-        vecs = self.model.encode(
-            list(texts), batch_size=EMBED_BATCH, normalize_embeddings=True, convert_to_numpy=True
-        )
+        vecs = self.model.encode(list(texts), batch_size=EMBED_BATCH, normalize_embeddings=True, convert_to_numpy=True)
         return vecs.astype(np.float32)
 
 
@@ -66,8 +64,12 @@ class Reranker:
             for i in range(0, len(passages), batch_size):
                 batch = passages[i : i + batch_size]
                 enc = self.tok(
-                    [query] * len(batch), batch, padding=True, truncation=True,
-                    max_length=MAX_SEQ_LEN, return_tensors="pt",
+                    [query] * len(batch),
+                    batch,
+                    padding=True,
+                    truncation=True,
+                    max_length=MAX_SEQ_LEN,
+                    return_tensors="pt",
                 )
                 logits = self.model(**enc).logits.view(-1).float()
                 scores.extend(self.torch.sigmoid(logits).tolist())

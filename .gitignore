@@ -5,3 +5,4 @@ __pycache__/
 /samples/*.pdf
 .venv/
 /samples/raw/
+.ruff_cache/

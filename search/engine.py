@@ -155,10 +155,18 @@ def search(query: str, top_k: int = TOP_K) -> list[Result]:
     for i, cid in enumerate(cand):
         ch = chunks[cid]
         r = float(reranks[i]) if reranks is not None else None
-        results.append(Result(
-            chunk_id=cid, document_id=ch.document_id, document=ch.document.name, page=ch.page, text=ch.text,
-            snippet_html=highlight(ch.text, norm_q), score=blend(r, float(cosines[i])),
-            cosine=float(cosines[i]), rerank=r,
-        ))
+        results.append(
+            Result(
+                chunk_id=cid,
+                document_id=ch.document_id,
+                document=ch.document.name,
+                page=ch.page,
+                text=ch.text,
+                snippet_html=highlight(ch.text, norm_q),
+                score=blend(r, float(cosines[i])),
+                cosine=float(cosines[i]),
+                rerank=r,
+            )
+        )
     results.sort(key=lambda r: r.score, reverse=True)
     return results[:top_k]

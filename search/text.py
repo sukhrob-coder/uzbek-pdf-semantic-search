@@ -7,6 +7,7 @@ import unicodedata
 APOSTROPHES = "ʻʼ'’‘`´ʹʽ′"
 _APOS_RE = re.compile(f"[{re.escape(APOSTROPHES)}]")
 
+# fmt: off
 _CYR = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "ж": "j", "з": "z", "и": "i",
     "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
@@ -14,9 +15,11 @@ _CYR = {
     "щ": "sh", "ъ": "'", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya", "ё": "yo",
     "ў": "o'", "қ": "q", "ғ": "g'", "ҳ": "h", "е": "e",
 }
+# fmt: on
 _CYR_VOWELS = set("аеёиоуўэюяъь")
 _CYR_RE = re.compile("[а-яёўқғҳ]", re.IGNORECASE)
 
+# fmt: off
 STOPWORDS = {
     "va", "bilan", "uchun", "ham", "esa", "bu", "shu", "u", "ular", "biz", "men", "sen",
     "qanday", "qanaqa", "nima", "nimalar", "qaysi", "qachon", "qayerda", "qancha", "nega",
@@ -24,6 +27,7 @@ STOPWORDS = {
     "bo'ladi", "bo'lgan", "bo'lishi", "mumkin", "kerak", "etib", "deb", "da", "dan",
     "ga", "ni", "ning", "mi", "emas", "har", "bir", "o'z", "uning", "ularning",
 }
+# fmt: on
 
 
 def has_cyrillic(text: str) -> bool:

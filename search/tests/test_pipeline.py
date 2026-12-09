@@ -26,10 +26,11 @@ def make_pdf(pages):
     return data
 
 
-SALARY = ("Ish haqi xodimning malakasi, bajarilgan ishning murakkabligi va sarflangan vaqtga "
-          "qarab hisoblanadi. Ish haqi oyiga kamida bir marta to'lanadi.")
-LEAVE = ("Har bir xodimga yiliga kamida yigirma bir ish kunidan iborat haq to'lanadigan "
-         "yillik asosiy ta'til beriladi.")
+SALARY = (
+    "Ish haqi xodimning malakasi, bajarilgan ishning murakkabligi va sarflangan vaqtga "
+    "qarab hisoblanadi. Ish haqi oyiga kamida bir marta to'lanadi."
+)
+LEAVE = "Har bir xodimga yiliga kamida yigirma bir ish kunidan iborat haq to'lanadigan yillik asosiy ta'til beriladi."
 WEATHER = "Bahorda havo iliqlashadi, daraxtlar gullaydi va qushlar uchib keladi."
 
 
@@ -117,7 +118,7 @@ class PipelineTests(TestCase):
     def test_result_links_to_pdf_page(self):
         doc = self._doc("a.pdf", [WEATHER, SALARY])
         page = self.client.get(reverse("home"), {"q": "ish haqi hisoblash"})
-        self.assertContains(page, f'{reverse("document_file", args=[doc.pk])}#page=2')
+        self.assertContains(page, f"{reverse('document_file', args=[doc.pk])}#page=2")
         pdf = self.client.get(reverse("document_file", args=[doc.pk]))
         self.assertEqual(pdf["Content-Type"], "application/pdf")
         self.assertIn("inline", pdf["Content-Disposition"])

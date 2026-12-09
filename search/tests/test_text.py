@@ -77,7 +77,9 @@ class ChunkTests(SimpleTestCase):
         self.assertTrue(all(len(c) <= 200 for c in chunks))
 
     def test_short_page_is_one_chunk(self):
-        self.assertEqual(chunk_text("Bitta qisqa sahifa matni, unda bir gap bor."), ["Bitta qisqa sahifa matni, unda bir gap bor."])
+        self.assertEqual(
+            chunk_text("Bitta qisqa sahifa matni, unda bir gap bor."), ["Bitta qisqa sahifa matni, unda bir gap bor."]
+        )
 
     def test_tiny_text_is_dropped(self):
         self.assertEqual(chunk_text("12"), [])
@@ -117,4 +119,6 @@ class HeadingTests(SimpleTestCase):
 
     def test_wrapped_heading_lines_are_merged(self):
         raw = "3-MAVZU: MATN TURLARI, ULARNING\nOʻZIGA XOS XUSUSIYATLARI\nMatn turlari koʻp.\nII BOB. Ish vaqti"
-        self.assertEqual(headings_in(raw), ["3-MAVZU: MATN TURLARI, ULARNING OʻZIGA XOS XUSUSIYATLARI", "II BOB. Ish vaqti"])
+        self.assertEqual(
+            headings_in(raw), ["3-MAVZU: MATN TURLARI, ULARNING OʻZIGA XOS XUSUSIYATLARI", "II BOB. Ish vaqti"]
+        )

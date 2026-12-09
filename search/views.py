@@ -35,15 +35,19 @@ def home(request):
         elapsed = time.perf_counter() - t0
         log.info("query=%r results=%s took=%.2fs", query, len(results), elapsed)
     docs = Document.objects.all()
-    return render(request, "search/index.html", {
-        "query": query,
-        "results": results,
-        "elapsed": elapsed,
-        "documents": docs,
-        "has_ready": any(d.status == Document.Status.READY for d in docs),
-        "status": _status_payload(),
-        "max_size_mb": settings.MAX_PDF_SIZE_MB,
-    })
+    return render(
+        request,
+        "search/index.html",
+        {
+            "query": query,
+            "results": results,
+            "elapsed": elapsed,
+            "documents": docs,
+            "has_ready": any(d.status == Document.Status.READY for d in docs),
+            "status": _status_payload(),
+            "max_size_mb": settings.MAX_PDF_SIZE_MB,
+        },
+    )
 
 
 def _sha256(upload):

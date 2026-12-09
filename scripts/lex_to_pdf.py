@@ -50,8 +50,10 @@ def build(paras, out_path, first, last):
             parts.append(f"<h3>{esc}</h3>")
         else:
             parts.append(f"<p>{esc}</p>")
-    css = ("body{font-family:serif;font-size:10.5pt;line-height:1.35} h1{font-size:15pt;text-align:center}"
-           "h2{font-size:12pt;text-align:center;margin-top:10pt} h3{font-size:11pt;margin-top:8pt} p{margin:0 0 4pt 0;text-align:justify}")
+    css = (
+        "body{font-family:serif;font-size:10.5pt;line-height:1.35} h1{font-size:15pt;text-align:center}"
+        "h2{font-size:12pt;text-align:center;margin-top:10pt} h3{font-size:11pt;margin-top:8pt} p{margin:0 0 4pt 0;text-align:justify}"
+    )
     story = fitz.Story(html="".join(parts), user_css=css)
     writer = fitz.DocumentWriter(out_path)
     mediabox = fitz.paper_rect("a4")
