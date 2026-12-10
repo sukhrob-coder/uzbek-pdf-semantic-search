@@ -12,6 +12,7 @@ import html
 import logging
 import re
 import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 
 import numpy as np
@@ -27,6 +28,7 @@ TOP_K = 10
 DENSE_CANDIDATES = 40
 LEXICAL_CANDIDATES = 20
 RERANK_WEIGHT = 0.7  # final = 0.7 * reranker + 0.3 * cosine
+CACHE_SIZE = 128  # repeated queries (paging back, sharing a link) are answered instantly
 
 
 @dataclass
@@ -71,9 +73,15 @@ class _Index:
 _index = _Index()
 
 
+_cache: OrderedDict = OrderedDict()
+_cache_lock = threading.Lock()
+
+
 def invalidate():
     """Mark the in-memory index stale (after a document is indexed or deleted)."""
     _index.dirty = True
+    with _cache_lock:
+        _cache.clear()
 
 
 def blend(rerank: float | None, cosine: float) -> float:
@@ -135,6 +143,13 @@ def search(query: str, top_k: int = TOP_K, lexical: bool = True, rerank: bool = 
     if len(_index.ids) == 0:
         return []
 
+    reranker = embeddings.get_reranker(wait=False) if rerank else None
+    key = (norm_q, top_k, lexical, reranker is not None)
+    with _cache_lock:
+        if key in _cache:
+            _cache.move_to_end(key)
+            return list(_cache[key])
+
     qvec = embeddings.get_embedder().encode([norm_q])[0]
     cos_all = _index.matrix @ qvec  # vectors are L2-normalized, so dot product == cosine
 
@@ -149,7 +164,6 @@ def search(query: str, top_k: int = TOP_K, lexical: bool = True, rerank: bool = 
     cand = [c for c in cand if c in chunks]  # a document may have been deleted meanwhile
     cosines = np.array([cos_all[_index.pos[c]] for c in cand], dtype=np.float32)
 
-    reranker = embeddings.get_reranker(wait=False) if rerank else None
     reranks = reranker.score(norm_q, [chunks[c].norm_text for c in cand]) if reranker else None
 
     results = []
@@ -170,4 +184,9 @@ def search(query: str, top_k: int = TOP_K, lexical: bool = True, rerank: bool = 
             )
         )
     results.sort(key=lambda r: r.score, reverse=True)
-    return results[:top_k]
+    results = results[:top_k]
+    with _cache_lock:
+        _cache[key] = results
+        while len(_cache) > CACHE_SIZE:
+            _cache.popitem(last=False)
+    return list(results)

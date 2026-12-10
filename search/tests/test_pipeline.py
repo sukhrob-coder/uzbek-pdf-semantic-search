@@ -170,3 +170,13 @@ class PipelineTests(TestCase):
         self.assertEqual(submitted, [first.pk, second.pk])
         first.refresh_from_db()
         self.assertEqual((first.status, first.pages_done), (Document.Status.PENDING, 0))
+
+    def test_repeated_query_is_served_from_cache_until_index_changes(self):
+        self._doc("a.pdf", [SALARY, LEAVE])
+        first = engine.search("ish haqi")
+        with mock.patch.object(embeddings.FakeEmbedder, "encode", side_effect=AssertionError("not cached")):
+            self.assertEqual(engine.search("ish haqi"), first)
+        engine.invalidate()
+        with mock.patch.object(embeddings.FakeEmbedder, "encode", side_effect=RuntimeError("recomputed")):
+            with self.assertRaisesMessage(RuntimeError, "recomputed"):
+                engine.search("ish haqi")
