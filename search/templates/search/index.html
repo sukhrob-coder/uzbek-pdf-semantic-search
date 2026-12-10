@@ -31,7 +31,7 @@
 
     {% if results is not None %}
       {% if results %}
-        <p class="meta">«{{ query }}» bo'yicha eng yaqin {{ results|length }} ta natija · {{ elapsed|floatformat:2 }} s</p>
+        <p class="meta">«{{ query }}» bo'yicha eng yaqin {{ results|length }} ta natija · {% if elapsed < 0.05 %}keshdan{% else %}{{ elapsed|floatformat:1 }} s{% endif %}</p>
         <ol class="results">
           {% for r in results %}
           <li class="result">
