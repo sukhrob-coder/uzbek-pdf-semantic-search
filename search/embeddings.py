@@ -21,6 +21,19 @@ _reranker = None
 state = {"embedder": "not_loaded", "reranker": "not_loaded"}
 
 
+def _cached_first(load):
+    """Load from the local model cache without touching the network; download only if missing.
+
+    Without this, every start sends HEAD requests to huggingface.co and stalls on retries when
+    the server is offline, although the models are already on disk.
+    """
+    try:
+        return load(True)
+    except OSError:
+        log.info("Model not in local cache, downloading")
+        return load(False)
+
+
 class FakeEmbedder:
     """Hashing bag-of-stems embedder for tests: deterministic and needs no model download."""
 
@@ -42,7 +55,11 @@ class ModelEmbedder:
 
         # bge-m3 ships only pytorch_model.bin; without use_safetensors=False, transformers also
         # downloads a ~2.2 GB safetensors conversion in the background on first start.
-        self.model = SentenceTransformer(name, device="cpu", model_kwargs={"use_safetensors": False})
+        self.model = _cached_first(
+            lambda local: SentenceTransformer(
+                name, device="cpu", local_files_only=local, model_kwargs={"use_safetensors": False}
+            )
+        )
         self.model.max_seq_length = MAX_SEQ_LEN
 
     def encode(self, texts):
@@ -58,8 +75,10 @@ class Reranker:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.torch = torch
-        self.tok = AutoTokenizer.from_pretrained(name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(name).eval()
+        self.tok = _cached_first(lambda local: AutoTokenizer.from_pretrained(name, local_files_only=local))
+        self.model = _cached_first(
+            lambda local: AutoModelForSequenceClassification.from_pretrained(name, local_files_only=local)
+        ).eval()
 
     def score(self, query, passages, batch_size=8):
         scores = []

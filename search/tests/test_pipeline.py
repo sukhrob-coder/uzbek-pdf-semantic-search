@@ -180,3 +180,18 @@ class PipelineTests(TestCase):
         with mock.patch.object(embeddings.FakeEmbedder, "encode", side_effect=RuntimeError("recomputed")):
             with self.assertRaisesMessage(RuntimeError, "recomputed"):
                 engine.search("ish haqi")
+
+    def test_models_load_from_local_cache_before_network(self):
+        calls = []
+
+        def load(local):
+            calls.append(local)
+            if local:
+                raise OSError("not cached")
+            return "model"
+
+        self.assertEqual(embeddings._cached_first(load), "model")
+        self.assertEqual(calls, [True, False])
+        calls.clear()
+        self.assertEqual(embeddings._cached_first(lambda local: calls.append(local) or "cached"), "cached")
+        self.assertEqual(calls, [True])
